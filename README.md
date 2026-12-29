@@ -1,18 +1,20 @@
 # RC2014 Stuff
 
-Three programs for the [RC2014](https://rc2014.co.uk/) Z80 computer running CP/M 2.2. Everything you see is text and colour codes sent down a serial cable to PuTTY. There is no video hardware involved.
+Three programs and two tools for the [RC2014](https://rc2014.co.uk/) Z80 computer running CP/M 2.2. Everything you see is text and colour codes sent down a serial cable to PuTTY. There is no video hardware involved.
 
 | | File to paste | Type this |
 |---|---|---|
 | **VOID80**, a solid 3D space trading and combat game | `void80.txt` | `VOID80` |
 | **MEGA80**, a full-screen megademo | `mega80.txt` | `MEGA80` |
 | **DEEP80**, a torchlit dungeon roguelike | `deep80.txt` | `DEEP80` |
+| [**CFFIX**](#cffix), a fix for CompactFlash disk errors | `cffix.txt` | `CFFIX` |
+| [**CFTEST**](#cftest), a read-only CompactFlash checker | `cftest.txt` | `CFTEST` |
 
 ## What you need
 
 - An RC2014 running CP/M 2.2, with `DOWNLOAD.COM` on drive A:
 - **PuTTY**, set to UTF-8 (Window > Translation), with an 80x24 window
-- About 85K of disk space for all three
+- About 85K of disk space for the three big ones
 
 They were written for, and tested on, an RC2014 Pro at 7.37MHz with a 115200 baud serial link. Other speeds will change how they feel. Other terminals may work, but MEGA80 relies on PuTTY's palette commands, and VOID80 uses them too.
 
@@ -24,6 +26,8 @@ They were written for, and tested on, an RC2014 Pro at 7.37MHz with a 115200 bau
 4. Type the program's name.
 
 Each one loads into memory once and never writes to your disk.
+
+**Getting `Bdos Err` messages, files that come out damaged, or odd resets while copying?** Try [CFFIX](#cffix).
 
 ---
 
@@ -82,6 +86,37 @@ The lost EPROM is on level 8. Go and get it. The dungeon is new every time, and 
 
 Letter keys are lower case, apart from X.
 
+## CFFIX
+
+The RC2014's CP/M asks the CompactFlash card for data, waits for it to stop being busy, and then reads. Some cards, or modules, now and then say they aren't busy slightly **before** the data is ready. CP/M then reads rubbish without noticing. If that happens while it is updating a directory, the rubbish can be saved. It never checks the card's error signal either.
+
+CFFIX replaces those few routines in memory. CP/M then waits until the data is really there, checks every read and write, and tries up to five times. If it still can't do it, you get a proper `Bad Sector` error.
+
+- Run `CFFIX` **once each time you turn on or reset.** It doesn't change the card, and takes no memory from your programs
+- Run it again to see what it has caught:
+
+```
+Already on. Since it was started:
+
+4 times the card answered too early (the old code would have got rubbish)
+0 reads or writes were tried again
+0 could not be done at all
+```
+
+It knows the usual RC2014 CP/M 2.2, for both the SIO/2 and the 68B50 serial boards. If it doesn't recognise yours, it says so and changes nothing. It can't repair files that are already damaged, so copy those again. It isn't for RomWBW, which has its own disk code.
+
+That example is from a real RC2014 Pro with a version 2.1 CompactFlash module and a 4GB Transcend card. In an emulated RC2014 with a card made to misbehave very often, copying files with PIP spoiled 14 out of 15 of them. With CFFIX, all 15 were right.
+
+## CFTEST
+
+Checks the wiring, the card, and the directory of every drive, and shows how often the card answered too early. It never writes to the card.
+
+| Type | |
+|---|---|
+| `CFTEST` | Test the card and list its drives |
+| `CFTEST C:` | List the files on drive C: |
+| `CFTEST C: S` | Read every part of drive C:. It takes a minute or two |
+
 ---
 
 ## Optional: the Digital I/O board
@@ -98,6 +133,12 @@ VOID80 and MEGA80 also use the RC2014 Digital I/O board if one is fitted on port
 | 8 | Fire | Next scene |
 
 In VOID80 the lights show energy and laser heat, and they all flash when a pirate has you in its sights.
+
+## Source
+
+`source` has the assembler for CFFIX and CFTEST. `python source/build.py` rebuilds both paste files, and needs only Python 3.
+
+Got a MicroBeast as well? [MicroBeast-Stuff](https://github.com/prefim/Microbeast-Stuff) has versions of the games and CFTEST, and a driver that lets it share this card.
 
 ## Credits
 
